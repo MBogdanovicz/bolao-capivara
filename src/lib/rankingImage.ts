@@ -2,6 +2,8 @@
 // the person sharing it when they are further down. Drawn on a canvas in the
 // club's dark look (black, crest green) whatever the app theme is.
 
+import { joinNames } from './finale.ts'
+
 export type ImageRow = { user_id: string; nickname: string; points: number; position: number }
 
 export type ImageEntry = (ImageRow & { me: boolean }) | 'gap'
@@ -20,7 +22,7 @@ export function imageEntries(rows: ImageRow[], userId: string, top = 10): ImageE
 
 const W = 1080
 const PAD = 72
-const COLORS = { bg: '#0b0e0c', card: '#141815', line: '#26302a', text: '#e9eee9', muted: '#9aa59d', neon: '#00ff00', accent: '#3fcf6a' }
+const COLORS = { bg: '#0b0e0c', card: '#141815', line: '#26302a', text: '#e9eee9', muted: '#9aa59d', neon: '#00ff00', accent: '#3fcf6a', gold: '#f2c94c' }
 const DISPLAY = 'Saira, system-ui, sans-serif'
 const BODY = 'system-ui, sans-serif'
 
@@ -40,7 +42,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
-export async function rankingImage(poolName: string, period: string, rows: ImageRow[], userId: string): Promise<Blob> {
+// `champion` (the final ranking only) adds a banner with the winners' names
+// above the rows.
+export async function rankingImage(poolName: string, period: string, rows: ImageRow[], userId: string, champion: string[] = []): Promise<Blob> {
   await Promise.all([document.fonts.load(`700 40px ${DISPLAY}`), document.fonts.load(`600 40px ${DISPLAY}`)]).catch(() => {})
   const crest = await loadImage('/crest.png')
 
@@ -48,7 +52,8 @@ export async function rankingImage(poolName: string, period: string, rows: Image
   const rowH = 104
   // Tall enough for the rows; at least square, which chat apps preview well.
   const listH = entries.reduce((h, e) => h + (e === 'gap' ? 56 : rowH), 0)
-  const H = Math.max(W, PAD + 380 + listH + 120)
+  const bannerH = champion.length > 0 ? 196 : 0
+  const H = Math.max(W, PAD + 380 + bannerH + listH + 120)
 
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -74,8 +79,27 @@ export async function rankingImage(poolName: string, period: string, rows: Image
   ctx.font = `600 40px ${DISPLAY}`
   ctx.fillText(period, PAD, PAD + 318)
 
-  // Rows.
   let y = PAD + 380
+  if (champion.length > 0) {
+    ctx.fillStyle = '#1f1c10'
+    ctx.beginPath()
+    ctx.roundRect(PAD, y, W - 2 * PAD, bannerH - 32, 24)
+    ctx.fill()
+    ctx.strokeStyle = COLORS.gold
+    ctx.lineWidth = 4
+    ctx.stroke()
+    ctx.textAlign = 'center'
+    ctx.fillStyle = COLORS.gold
+    ctx.font = `700 34px ${DISPLAY}`
+    ctx.fillText(champion.length > 1 ? 'CAMPEÕES DO BOLÃO' : 'CAMPEÃO DO BOLÃO', W / 2, y + 58)
+    ctx.fillStyle = COLORS.text
+    ctx.font = `700 60px ${DISPLAY}`
+    ctx.fillText(fit(ctx, joinNames(champion), W - 2 * PAD - 64), W / 2, y + 128)
+    ctx.textAlign = 'left'
+    y += bannerH
+  }
+
+  // Rows.
   for (const e of entries) {
     if (e === 'gap') {
       ctx.fillStyle = COLORS.muted

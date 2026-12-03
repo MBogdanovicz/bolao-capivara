@@ -30,11 +30,20 @@ export function owesFee(pool: Pick<Pool, 'entry_fee'>, member: Member): boolean 
   return pool.entry_fee !== null && member.role === 'member' && member.paid_at === null
 }
 
+// Set once every match of the pool's season is over.
+export type Ended = {
+  at: string // kickoff of the last match
+  pendingBonus: number // bonus questions still without an official answer
+}
+
 export type PoolContext = {
   pool: Pool
   members: Member[]
   userId: string
   isOwner: boolean
+  ended: Ended | null
+  // Bonus answers change whether the final ranking is settled.
+  reloadEnded: () => void
 }
 
 export function usePool() {
