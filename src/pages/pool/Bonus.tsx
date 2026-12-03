@@ -21,7 +21,7 @@ type Question = {
 type Answer = { question_id: number; user_id: string; answer: string[]; points: number | null }
 
 export default function Bonus() {
-  const { pool, userId, isOwner, members } = usePool()
+  const { pool, userId, isOwner, members, ended, reloadEnded } = usePool()
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const [mine, setMine] = useState<Record<number, Answer>>({})
   const [teams, setTeams] = useState<Team[]>([])
@@ -82,6 +82,7 @@ export default function Bonus() {
     setAdding(null)
     setError(null)
     load()
+    if (ended) reloadEnded()
   }
 
   if (questions === null) return <p>Carregando…</p>
@@ -100,7 +101,10 @@ export default function Bonus() {
           nicknames={nicknames}
           userId={userId}
           isOwner={isOwner}
-          onChanged={load}
+          onChanged={() => {
+            load()
+            if (ended) reloadEnded()
+          }}
         />
       ))}
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { champions } from '../../lib/finale'
 import { monthLabel, periodsIn, rankPeriod, type PeriodPoints } from '../../lib/ranking'
 import { copyImage, rankingImage, shareImage } from '../../lib/rankingImage'
 import { supabase } from '../../lib/supabase'
 import { usePool } from './context'
 import Evolution from './Evolution'
+import FinalCard from './FinalCard'
 
 type RankingRow = {
   user_id: string
@@ -15,6 +17,8 @@ type RankingRow = {
   position: number
 }
 
+const MEDALS = ['🥇', '🥈', '🥉']
+
 type View = 'overall' | 'round' | 'month' | 'evolution'
 
 const VIEWS: { view: View; label: string }[] = [
@@ -25,7 +29,7 @@ const VIEWS: { view: View; label: string }[] = [
 ]
 
 export default function Ranking() {
-  const { pool, members, userId } = usePool()
+  const { pool, members, userId, isOwner, ended } = usePool()
   const [view, setView] = useState<View>('overall')
   const [overall, setOverall] = useState<RankingRow[] | null>(null)
   const [periodRows, setPeriodRows] = useState<PeriodPoints[] | null>(null)
@@ -69,12 +73,17 @@ export default function Ranking() {
     }))
   }
 
+  const final = ended !== null && view === 'overall'
+
   async function share() {
-    const period = view === 'round' ? `Rodada ${round}` : view === 'month' ? monthLabel(currentMonth!) : 'Ranking geral'
+    const period = view === 'round' ? `Rodada ${round}` : view === 'month' ? monthLabel(currentMonth!)
+      : !ended ? 'Ranking geral' : ended.pendingBonus === 0 ? 'Ranking final' : 'Ranking final (provisório)'
+    // The final ranking image leads with the champion.
+    const champion = final ? champions(rows).map((r) => r.nickname) : []
     setSharing(true)
     setCopied(false)
     try {
-      const image = rankingImage(pool.name, period, rows.map((r) => ({ ...r, points: r.total_points })), userId)
+      const image = rankingImage(pool.name, period, rows.map((r) => ({ ...r, points: r.total_points })), userId, champion)
       void copyImage(image).then(setCopied)
       await shareImage(await image, `${pool.name} · ${period}`)
     } finally {
@@ -84,11 +93,14 @@ export default function Ranking() {
 
   return (
     <section>
+      {ended && view === 'overall' && (
+        <FinalCard poolId={pool.id} rows={overall} ended={ended} userId={userId} isOwner={isOwner} sharing={sharing} copied={copied} onShare={share} />
+      )}
       <div className="segmented" role="tablist">
         {VIEWS.map((v) => (
           <button key={v.view} type="button" role="tab" aria-selected={view === v.view}
             className={view === v.view ? 'active' : undefined} onClick={() => setView(v.view)}>
-            {v.label}
+            {v.view === 'overall' && ended ? 'Final' : v.label}
           </button>
         ))}
       </div>
@@ -118,7 +130,7 @@ export default function Ranking() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.user_id} className={r.user_id === userId ? 'me' : undefined}>
-                <td>{r.position}º</td>
+                <td>{final && r.position <= 3 ? <span className="medal" title={`${r.position}º`}>{MEDALS[r.position - 1]}</span> : `${r.position}º`}</td>
                 <td className="name">
                   <span className="who">
                     {r.avatar_url && <img className="avatar" src={r.avatar_url} alt="" referrerPolicy="no-referrer" />}
@@ -133,14 +145,14 @@ export default function Ranking() {
           </tbody>
         </table>
       )}
-      {view !== 'evolution' && rows.length > 0 && (
+      {view !== 'evolution' && !final && rows.length > 0 && (
         <button type="button" className="secondary share" disabled={sharing} onClick={share}>
           {sharing ? 'Gerando imagem…' : 'Compartilhar imagem do ranking'}
         </button>
       )}
-      {copied && <p className="hint">Imagem copiada também: é só colar na conversa.</p>}
+      {copied && !final && <p className="hint">Imagem copiada também: é só colar na conversa.</p>}
       {view !== 'evolution' && <p className="hint">
-        Desempate: mais placares exatos, depois mais vencedores certos. Os pontos entram quando o jogo termina.
+        Desempate: mais placares exatos, depois mais vencedores certos.{!final && ' Os pontos entram quando o jogo termina.'}
         {view !== 'overall' && ' Por rodada e por mês contam só os jogos; os bônus entram no ranking geral.'}
       </p>}
     </section>

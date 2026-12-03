@@ -271,3 +271,55 @@ button.step { width: 48px; height: 32px; padding: 0; background: var(--surface);
 .paid-tag { color: var(--brand-ink); }
 .unpaid-tag { color: var(--danger); }
 .member-actions { display: flex; gap: 12px; flex-shrink: 0; }
+
+/* Season over: the final ranking card, dark in both themes like the brand bar. */
+.final {
+  --gold: #f2c94c; --silver: #c9d1d3; --bronze: #d08a4e;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  margin: 0 0 16px; padding: 16px 16px 20px; border-radius: 18px;
+  background: radial-gradient(120% 70% at 50% 0%, rgb(242 201 76 / 0.18), transparent 60%), var(--ink);
+  color: #e9eee9; border: 1px solid #26302a; border-top: 3px solid var(--gold); text-align: center;
+}
+.final p { margin: 0; }
+.final-kicker { align-self: stretch; display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
+.final-kicker span:last-child { color: #9aa59d; letter-spacing: 0.02em; text-transform: none; font-weight: 600; }
+.trophy { width: 64px; height: 64px; margin-top: 10px; color: var(--gold); filter: drop-shadow(0 4px 14px rgb(242 201 76 / 0.45)); }
+.final-label { font-family: var(--display); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.final-champion { margin: 0; font-family: var(--display); font-size: 1.9rem; line-height: 1.1; overflow-wrap: anywhere; }
+.final-sub { color: #9aa59d; font-size: 0.9rem; }
+
+.podium { list-style: none; padding: 0; margin: 14px 0 4px; align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 8px; }
+.podium:has(> li:only-child) { grid-template-columns: minmax(0, 160px); justify-content: center; }
+.podium li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.podium-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 3px solid var(--rank); background: #1d221e; }
+.podium-avatar.initial { display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.2rem; color: #e9eee9; }
+.podium .step-1 .podium-avatar { width: 60px; height: 60px; }
+.podium-name { max-width: 100%; font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium-points { color: #9aa59d; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.podium-block { align-self: stretch; display: flex; justify-content: center; padding-top: 8px; margin-top: 4px; border-radius: 10px 10px 0 0;
+  background: linear-gradient(var(--rank), color-mix(in srgb, var(--rank) 35%, #0b0e0c)); color: #0b0e0c;
+  font-family: var(--display); font-weight: 700; font-size: 1.3rem; }
+.podium .step-1 { --rank: var(--gold); }
+.podium .step-2 { --rank: var(--silver); }
+.podium .step-3 { --rank: var(--bronze); }
+.podium .step-1 .podium-block { height: 92px; }
+.podium .step-2 .podium-block { height: 64px; }
+.podium .step-3 .podium-block { height: 44px; }
+.podium li.me .podium-name { color: var(--brand); }
+
+.final-me { font-weight: 600; margin-top: 6px !important; }
+.final-pending { align-self: stretch; padding: 10px 12px; border-radius: 10px; background: rgb(242 201 76 / 0.12); color: #f5dc8f; font-size: 0.9rem; text-align: left; }
+.final-pending a { color: var(--gold); font-weight: 700; }
+.final button { margin-top: 10px; }
+.final-copied { color: #9aa59d; font-size: 0.85rem; }
+.final-won .trophy { animation: trophy-pop 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes trophy-pop { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .final-won .trophy { animation: none; } }
+
+.medal { font-size: 1.25rem; line-height: 1; }
+
+.final-banner { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px;
+  background: var(--ink); color: #e9eee9; text-decoration: none; border-left: 4px solid #f2c94c; font-size: 0.95rem; }
+.final-banner strong { color: #f2c94c; white-space: nowrap; }

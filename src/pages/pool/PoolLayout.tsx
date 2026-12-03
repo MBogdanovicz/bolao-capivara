@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { useAuth } from '../../auth/context'
 import RulesSummary, { type QuestionSummary } from '../../components/RulesSummary'
 import { seasonLabel } from '../../lib/competitions'
+import { endedOnLabel, seasonEndedAt } from '../../lib/finale'
+import type { MatchStatus } from '../../lib/matches'
 import { supabase } from '../../lib/supabase'
 import { formatMoney } from '../../lib/pix'
-import { owesFee, type Member, type Pool, type PoolContext } from './context'
+import { owesFee, type Ended, type Member, type Pool, type PoolContext } from './context'
 import DescriptionEditor from './DescriptionEditor'
 import MembersCard from './MembersCard'
 import PaymentCard from './PaymentCard'
@@ -21,6 +23,8 @@ export default function PoolLayout() {
   const [panel, setPanel] = useState<'invite' | 'members' | 'description' | 'payment' | 'rules' | null>(null)
   const [questions, setQuestions] = useState<QuestionSummary[] | null>(null)
   const [copied, setCopied] = useState(false)
+  const [ended, setEnded] = useState<Ended | null | undefined>(undefined)
+  const { pathname } = useLocation()
 
   useEffect(() => {
     supabase
@@ -47,7 +51,31 @@ export default function PoolLayout() {
       )
   }, [poolId])
 
-  if (pool === undefined) return <main className="page"><p>Carregando…</p></main>
+  const competitionId = pool?.competition_id
+  const season = pool?.season
+  const fetchEnded = useCallback(async (): Promise<Ended | null> => {
+    const { data } = await supabase
+      .from('matches')
+      .select('status, kickoff_at')
+      .eq('competition_id', competitionId!)
+      .eq('season', season!)
+    const at = seasonEndedAt((data ?? []) as { status: MatchStatus; kickoff_at: string }[])
+    if (at === null) return null
+    const { count } = await supabase
+      .from('pool_questions')
+      .select('id', { count: 'exact', head: true })
+      .eq('pool_id', poolId)
+      .is('official_answer', null)
+    return { at, pendingBonus: count ?? 0 }
+  }, [competitionId, season, poolId])
+
+  useEffect(() => {
+    if (competitionId === undefined || season === undefined) return
+    fetchEnded().then(setEnded)
+  }, [competitionId, season, fetchEnded])
+
+  // Wait for the season state too: it decides which tab opens first.
+  if (pool === undefined || (pool && ended === undefined)) return <main className="page"><p>Carregando…</p></main>
   if (pool === null || !session) {
     return (
       <main className="page">
@@ -58,7 +86,9 @@ export default function PoolLayout() {
   }
 
   const userId = session.user.id
-  const context: PoolContext = { pool, members, userId, isOwner: pool.owner_id === userId }
+  const context: PoolContext = { pool, members, userId, isOwner: pool.owner_id === userId, ended: ended ?? null, reloadEnded: () => void fetchEnded().then(setEnded) }
+  const base = `/bolao/${pool.id}`
+  const onRanking = pathname.replace(/\/$/, '') === (ended ? base : `${base}/ranking`)
   const inviteUrl = `${window.location.origin}/convite/${pool.invite_code}`
   const me = members.find((m) => m.user_id === userId)
   const ownerName = members.find((m) => m.role === 'owner')?.nickname ?? 'o dono do bolão'
@@ -172,9 +202,25 @@ export default function PoolLayout() {
         </section>
       )}
 
+      {ended && !onRanking && (
+        <Link to={base} className="final-banner">
+          <span aria-hidden="true">🏆</span>
+          <span>Campeonato encerrado em {endedOnLabel(ended.at)}. <strong>Veja o resultado final</strong></span>
+        </Link>
+      )}
+
       <nav className="tabs">
-        <NavLink to="" end>Palpites</NavLink>
-        <NavLink to="ranking">Ranking</NavLink>
+        {ended ? (
+          <>
+            <NavLink to="" end>Ranking</NavLink>
+            <NavLink to="palpites">Palpites</NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="" end>Palpites</NavLink>
+            <NavLink to="ranking">Ranking</NavLink>
+          </>
+        )}
         <NavLink to="bonus">Bônus</NavLink>
         <NavLink to="tabela">Tabela</NavLink>
       </nav>
